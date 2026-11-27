@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lagoa Viva</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef3ee;--card:#fff;--tx:#1b2a2e;--mut:#58696d;--ac:#0e8a8a;--bd:#d3dedc;--rd:#d6402f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1719;--card:#162427;--tx:#e6f0f0;--mut:#98b0b3;--ac:#3cd0c8;--bd:#274044;--rd:#ff6a58;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1719;--card:#162427;--tx:#e6f0f0;--mut:#98b0b3;--ac:#3cd0c8;--bd:#274044;--rd:#ff6a58;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:4px 0}h1 span{color:var(--ac)}
+p.sub{margin:0 0 14px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+canvas{width:100%;display:block;border-radius:10px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.stat{flex:1 1 80px;background:var(--bg);border-radius:10px;padding:8px;text-align:center}
+.stat b{display:block;font-size:1.25rem;color:var(--ac)}.stat small{color:var(--mut)}
+label{display:block;font-size:.9rem;margin-top:10px}
+label span{float:right;color:var(--ac);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{flex:1 1 140px;padding:11px;border:0;border-radius:10px;background:var(--ac);color:#04201f;font-weight:700;font-size:.9rem;cursor:pointer}
+button.alt{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+button.warn{background:var(--rd);color:#fff}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--mut);margin-top:6px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+#msg{color:var(--rd);font-weight:700;min-height:1.2em;margin-top:6px}
+.info h3{margin:0 0 4px;font-size:1rem;color:var(--ac)}.info p{margin:0 0 10px;font-size:.92rem}
+textarea{width:100%;min-height:58px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);padding:8px;font:inherit;font-size:.9rem}
+.why p{margin:6px 0;padding:8px 10px;background:var(--bg);border-left:3px solid var(--ac);border-radius:6px;font-size:.88rem}
+.exps{display:flex;gap:6px;flex-wrap:wrap}.exps button{flex:1 1 120px;font-size:.8rem}.exps button.on{outline:2px solid var(--ac)}
+.exp ol{padding-left:20px;margin:6px 0}.exp h4{margin:10px 0 2px;color:var(--ac);font-size:.95rem}.exp div,.exp li{font-size:.9rem}
+.hc{color:var(--mut);font-size:.82rem;margin-top:4px}
+.info>div h3{margin-top:0}
+.grc>div+div{margin-top:0}
+/* Computador: simulador à esquerda, controles à direita, o resto embaixo */
+@media (min-width:1040px){
+main{max-width:1100px;display:grid;grid-template-columns:minmax(0,680px) minmax(300px,1fr);column-gap:12px;align-items:start;
+grid-template-areas:"t t" "st st" "sim ctrl" "gr gr" "exp exp" "info info"}
+h1{grid-area:t}p.sub{grid-area:st}
+.a-sim{grid-area:sim}.a-ctrl{grid-area:ctrl}.a-gr{grid-area:gr}.a-exp{grid-area:exp}.a-info{grid-area:info}
+.a-ctrl label:first-child{margin-top:0}
+.a-ctrl button{flex:1 1 150px}
+.grc{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.info{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.info p{margin-bottom:0}
+.exp .exps button{flex:0 1 200px}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Lagoa <span>Viva</span></h1>
+<p class="sub">Controle poluição, seca e temperatura e veja os peixes evoluírem (ou sumirem).</p>
+<div class="card a-sim">
+<canvas id="sim" height="340"></canvas>
+<div class="stats">
+<div class="stat"><b id="sH">0</b><small>peixinhos</small></div>
+<div class="stat"><b id="sR">0</b><small>peixes grandes</small></div>
+<div class="stat"><b id="sA">0</b><small>algas</small></div>
+<div class="stat"><b id="sMu">0</b><small>mutações ✨</small></div>
+<div class="stat"><b id="sO">0</b><small>O₂ mg/L</small></div>
+<div class="stat"><b id="sT">0</b><small>tolerância média</small></div>
+</div>
+<div id="msg"></div>
+<div class="why" id="why"></div>
+</div>
+<div class="card a-gr">
+<div class="grc">
+<div>
+<canvas id="gr" height="140"></canvas>
+<div class="leg"><span><i style="background:#3aa0e0"></i>peixinhos</span><span><i style="background:#35506e"></i>peixes grandes</span><span><i style="background:#3fae5a"></i>algas</span><span><i style="background:#e0a030"></i>tolerância</span><span><i style="background:#a0622d"></i>poluição</span></div>
+</div>
+<div>
+<div style="font-weight:700;margin:12px 0 4px" class="grt">📊 Distribuição da tolerância dos peixinhos</div>
+<canvas id="hs" height="110"></canvas>
+<div class="hc" id="hcap"></div>
+</div>
+</div>
+</div>
+<div class="card a-ctrl">
+<label>Poluição (esgoto, químicos) <span id="vPo">10%</span><input id="iPo" type="range" min="0" max="100" value="10"></label>
+<label>Nível da água (seca ← → cheia) <span id="vL">100%</span><input id="iL" type="range" min="15" max="100" value="100"></label>
+<label>Temperatura <span id="vT">24 °C</span><input id="iT" type="range" min="15" max="35" value="24"></label>
+<label>Taxa de mutação <span id="vM">8%</span><input id="iM" type="range" min="0" max="30" value="8"></label>
+<div class="btns">
+<button id="bSpill" class="warn">🏭 Derramamento</button>
+<button id="bDry" class="alt">🏜️ Seca severa</button>
+<button id="bRain" class="alt">🌧️ Chuva forte</button>
+<button id="bBig" class="alt">🦈 Soltar peixe grande</button>
+<button id="bPause">⏸️ Pausar</button>
+<button id="bFast" class="alt">⏩ Velocidade ×1</button>
+<button id="bReset" class="alt">↺ Reiniciar</button>
+</div>
+</div>
+<div class="card exp a-exp"><div style="font-weight:700;margin-bottom:6px">🧪 Experimentos guiados</div><div class="exps" id="exps"></div><div id="expPanel"></div></div>
+<div class="card info a-info">
+<div><h3>Poluição e eutrofização</h3><p>Esgoto traz nutrientes: as algas explodem (floração), cobrem a superfície e consomem o oxigênio. Tóxicos matam os peixes sensíveis.</p></div>
+<div><h3>Seca</h3><p>Com menos água, a poluição fica mais concentrada, as algas altas ficam expostas e os peixes se apertam.</p></div>
+<div><h3>Temperatura</h3><p>Água quente guarda menos oxigênio e acelera o metabolismo dos peixes.</p></div>
+<div><h3>Seleção natural</h3><p>A cor do peixinho mostra seu gene de tolerância (laranja = sensível, roxo = resistente). Resistir custa energia, então só compensa quando o ambiente piora.</p></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('sim'),ctx=cv.getContext('2d'),gr=$('gr'),gx=gr.getContext('2d'),hs=$('hs'),hx=hs.getContext('2d');
+let W,H=340,GW,GH=140,HW;const BOT=H-24,LAND=90;
+function resize(){const d=window.devicePixelRatio||1;W=cv.clientWidth;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);
+GW=gr.clientWidth;gr.width=GW*d;gr.height=GH*d;gx.setTransform(d,0,0,d,0,0);HW=hs.clientWidth;hs.width=HW*d;hs.height=110*d;hx.setTransform(d,0,0,d,0,0)}
+let algae,fish,big,hist,dead,frame,mul=1,M=.08,poll,tgtL,level,temp,O2=9,effP=0,parts=[];
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const rn=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
+const xl=y=>16+(y-LAND)*.12;
+let muts=0,t0=.17,shown={},logs=[];let paused=false;const hueOf=t=>30+Math.min(1,t/.6)*240;
+const mut=v=>Math.random()<M*2?clamp(v+rn()*.3):v;
+const wTop=()=>BOT-level*(BOT-100);
+const mk=(x,y,t,s,e)=>({x,y,a:Math.random()*6.28,t,s,e});
+function rnd(){const top=wTop();const y=top+10+Math.random()*(BOT-top-20);return{x:xl(y)+10+Math.random()*(W-2*xl(y)-20),y}}
+function reset(){algae=[];fish=[];big=[];dead=[];hist=[];frame=0;muts=0;poll=+$('iPo').value;tgtL=level=+$('iL').value/100;temp=+$('iT').value;
+for(let i=0;i<70;i++)algae.push({x:30+Math.random()*(W-60),h:20+Math.random()*70});
+for(let i=0;i<30;i++){const r=rnd();fish.push(mk(r.x,r.y,.05+Math.random()*.25,Math.random(),60))}
+for(let i=0;i<1;i++){const r=rnd();big.push(mk(r.x,r.y,.4,.5,100))}
+t0=fish.reduce((s,o)=>s+o.t,0)/fish.length;shown={};logs=[];$('why').innerHTML='';
+parts=[];for(let i=0;i<90;i++)parts.push({fx:Math.random(),fy:Math.random()});$('msg').textContent=''}
+function bound(o){const top=wTop();
+ if(o.y<top+6){o.y=top+6;o.a=-o.a}if(o.y>BOT-10){o.y=BOT-10;o.a=-o.a}
+ const a=xl(o.y)+8,b=W-xl(o.y)-8;if(o.x<a){o.x=a;o.a=Math.PI-o.a}if(o.x>b){o.x=b;o.a=Math.PI-o.a}}
+function aim(o,t,v){o.a=Math.atan2(t.y-o.y,t.x-o.x);go(o,v)}
+function go(o,v){o.x+=Math.cos(o.a)*v;o.y+=Math.sin(o.a)*v;bound(o)}
+function step(){
+ level+=(tgtL-level)*.01;const top=wTop(),vol=.3+.7*level;
+ effP=clamp(poll/100/vol,0,1.2);
+ const n=algae.length,PMAX=190*level+40,bloom=clamp(n/PMAX-.55,0,1);
+ O2=clamp(9.5-(temp-15)*.22-effP*4-bloom*2,0,12);
+ const tf=clamp(1-Math.abs(temp-26)/14,.2,1);
+ if(n<PMAX&&Math.random()<1.0*(.35+poll/100*.9)*tf*(1-n/PMAX))algae.push({x:30+Math.random()*(W-60),h:20+Math.random()*70});
+ for(const a of algae){if(BOT-a.h<top)a.h=Math.max(0,BOT-top-4);if(a.h<8)a.dead=true}
+ const met=clamp(1+(temp-22)*.03,.6,1.4),kids=[];
+ for(const f of fish){
+  let t=null,nd=90;
+  for(const a of algae){if(a.dead)continue;const d=Math.hypot(a.x-f.x,BOT-a.h-f.y);if(d<nd){nd=d;t=a}}
+  const v=.5+f.s*1.2;
+  if(t){aim(f,{x:t.x,y:BOT-t.h},v);if(nd<9){t.dead=true;f.e+=40}}else{f.a+=rn()*.5;go(f,v*.7)}
+  f.e-=(.03+.04*f.s+.03*f.t)*met;
+  if(f.e>90){f.e/=2;{const ch=mk(f.x,f.y,mut(f.t),mut(f.s),f.e);kids.push(ch);if(ch.t!=f.t||ch.s!=f.s){muts++;if(ch.t!=f.t)dead.push({x:f.x,y:f.y,t:25,k:'m'})}}}
+  if(effP>f.t&&Math.random()<(effP-f.t)*.004)f.dead=true;
+  if(O2<3.5&&Math.random()<(3.5-O2)*.0008)f.dead=true;
+  if(f.dead)dead.push({x:f.x,y:f.y,t:60,k:'x'});
+ }
+ for(const p of big){
+  let t=null,nd=90;
+  for(const f of fish){if(f.dead)continue;const d=Math.hypot(f.x-p.x,f.y-p.y);if(d<nd){nd=d;t=f}}
+  if(t&&p.e<130){aim(p,t,1.3);if(nd<9&&Math.random()<.4-.25*t.s){t.dead=true;p.e+=45;dead.push({x:t.x,y:t.y,t:20,k:'r'})}}
+  else{p.a+=rn()*.4;go(p,1)}
+  p.e-=.06*met;
+  if(p.e>190&&big.length<8){p.e/=2;big.push(mk(p.x,p.y,.4,.5,p.e))}
+  if(effP>.4&&Math.random()<(effP-.4)*.004)p.e=0;
+  if(O2<3.5&&Math.random()<(3.5-O2)*.0008)p.e=0;
+ }
+ fish=fish.filter(f=>!f.dead&&f.e>0).concat(kids);algae=algae.filter(a=>!a.dead);big=big.filter(p=>p.e>0);
+ if(frame%8==0){const m=fish.length||1;hist.push({h:fish.length,r:big.length,a:algae.length,t:fish.reduce((s,o)=>s+o.t,0)/m,p:Math.min(1,effP)});if(hist.length>260)hist.shift()}
+ if(frame%30==0)explain();frame++;
+ $('msg').textContent=!fish.length?'☠️ Os peixinhos foram extintos. Reinicie!':O2<3.5?'⚠️ Oxigênio crítico! Peixes estão morrendo.':bloom>.5?'🟢 Floração de algas: oxigênio caindo.':level<.35?'🏜️ A lagoa está secando.':'';
+}
+function drawFish(o,sz,col){
+ ctx.save();ctx.translate(o.x,o.y);const d=Math.cos(o.a)<0?-1:1;ctx.scale(d,1);ctx.rotate(Math.sin(o.a)*.35*d);
+ ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(0,0,sz,sz*.55,0,0,6.28);ctx.fill();
+ ctx.beginPath();ctx.moveTo(-sz*.8,0);ctx.lineTo(-sz*1.5,-sz*.55);ctx.lineTo(-sz*1.5,sz*.55);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sz*.5,-sz*.12,sz*.17,0,6.28);ctx.fill();
+ ctx.fillStyle='#000';ctx.beginPath();ctx.arc(sz*.55,-sz*.12,sz*.08,0,6.28);ctx.fill();ctx.restore()}
+function draw(){
+ const top=wTop(),tt=clamp((temp-15)/20);
+ ctx.fillStyle=`hsl(200,70%,${85-tt*8}%)`;ctx.fillRect(0,0,W,LAND+10);
+ ctx.fillStyle=`hsl(${52-tt*40},95%,${60-tt*8}%)`;ctx.beginPath();ctx.arc(W-45,40,14+tt*10,0,6.28);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.8)';for(const c of[[60,35],[W*.45,25]]){ctx.beginPath();ctx.ellipse(c[0],c[1],26,9,0,0,6.28);ctx.ellipse(c[0]+14,c[1]-6,16,9,0,0,6.28);ctx.fill()}
+ ctx.fillStyle='#5f8f3a';ctx.fillRect(0,LAND,W,H-LAND);ctx.fillStyle='#7a5a38';ctx.fillRect(0,LAND+22,W,H-LAND);
+ const poly=(y1,y2)=>{ctx.beginPath();ctx.moveTo(xl(y1),y1);ctx.lineTo(W-xl(y1),y1);ctx.lineTo(W-xl(y2),y2);ctx.lineTo(xl(y2),y2);ctx.closePath()};
+ poly(LAND,BOT);ctx.fillStyle='#d9c58f';ctx.fill();
+ const p=clamp(effP);poly(top,BOT);ctx.fillStyle=`hsl(${200-125*p},${70-32*p}%,${46-16*p}%)`;ctx.fill();
+ ctx.save();poly(top,BOT);ctx.clip();
+ const bl=clamp(algae.length/(190*level+40)-.55,0,1);
+ if(bl>0){ctx.fillStyle=`rgba(90,170,50,${bl*.55})`;ctx.fillRect(0,top,W,22+bl*20)}
+ ctx.fillStyle='rgba(70,50,30,.5)';const np=Math.floor(p*90);
+ for(let i=0;i<np;i++){const q=parts[i];ctx.beginPath();ctx.arc(q.fx*W+Math.sin(frame*.01+q.fy*9)*10,top+q.fy*(BOT-top),2,0,6.28);ctx.fill()}
+ ctx.strokeStyle='#2f9a4a';ctx.lineWidth=3;ctx.lineCap='round';
+ for(const a of algae){const s=Math.sin(frame*.04+a.x)*5;ctx.beginPath();ctx.moveTo(a.x,BOT);ctx.quadraticCurveTo(a.x+s,BOT-a.h*.5,a.x+s*1.5,BOT-a.h);ctx.stroke()}
+ for(const f of fish)drawFish(f,6+f.s*2,`hsl(${hueOf(f.t)},85%,55%)`);
+ for(const b of big)drawFish(b,14,'#35506e');
+ dead=dead.filter(d=>d.t-->0);
+ for(const d of dead){if(d.k=='x'){d.y=Math.max(top+6,d.y-.4);ctx.globalAlpha=d.t/60;ctx.fillStyle='#9aa';ctx.beginPath();ctx.ellipse(d.x,d.y,6,3,0,0,6.28);ctx.fill();ctx.globalAlpha=1}
+  else{const m=d.k=='m';ctx.strokeStyle=m?`rgba(255,230,60,${d.t/25})`:`rgba(255,80,60,${d.t/20})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(d.x,d.y,m?(25-d.t)*.6+4:22-d.t,0,6.28);ctx.stroke()}}
+ ctx.restore();
+ ctx.fillStyle='#777';ctx.fillRect(0,LAND-14,24,10);ctx.fillStyle='#555';ctx.fillRect(18,LAND-16,6,14);
+ if(poll>3){ctx.fillStyle=`rgba(80,55,30,${.4+poll/170})`;const dy=(frame*1.5)%22;ctx.beginPath();ctx.arc(21,LAND-2+dy,2.5+poll/40,0,6.28);ctx.fill()}
+ const m=fish.length||1,tm=fish.reduce((s,o)=>s+o.t,0)/m;
+ $('sH').textContent=fish.length;$('sR').textContent=big.length;$('sA').textContent=algae.length;$('sMu').textContent=muts;$('sO').textContent=O2.toFixed(1);$('sT').textContent=Math.round(tm*100)+'%';
+ const cs=getComputedStyle(document.documentElement);gx.clearRect(0,0,GW,GH);gx.strokeStyle=cs.getPropertyValue('--bd');gx.lineWidth=1;
+ for(let i=0;i<=4;i++){const y=4+i*(GH-8)/4;gx.beginPath();gx.moveTo(0,y);gx.lineTo(GW,y);gx.stroke()}
+ const line=(f,col,norm)=>{const mx=norm?Math.max(1,...hist.map(f)):1;gx.strokeStyle=col;gx.lineWidth=2;gx.beginPath();hist.forEach((h,i)=>{const x=i/260*GW,y=GH-4-clamp(f(h)/mx)*(GH-8);i?gx.lineTo(x,y):gx.moveTo(x,y)});gx.stroke()};
+ line(h=>h.a,'#3fae5a',1);line(h=>h.h,'#3aa0e0',1);line(h=>h.r,'#35506e',1);line(h=>h.t,'#e0a030');line(h=>h.p,'#a0622d');drawHist();
+}
+function drawHist(){
+ if(!HW)return;
+ const B=10,c=new Array(B).fill(0);for(const f of fish)c[Math.min(B-1,Math.floor(f.t*B))]++;
+ const mx=Math.max(1,...c),w=HW/B,h=110,col=getComputedStyle(document.documentElement).getPropertyValue('--mut');
+ hx.clearRect(0,0,HW,h);hx.font='11px system-ui';hx.textAlign='center';
+ c.forEach((v,i)=>{const bh=v/mx*(h-34);hx.fillStyle='hsl('+hueOf((i+.5)/B)+',85%,55%)';hx.fillRect(i*w+2,h-16-bh,w-4,bh);hx.fillStyle=col;if(v)hx.fillText(v,i*w+w/2,h-19-bh)});
+ hx.textAlign='left';hx.fillStyle=col;hx.fillText('sensível',2,h-3);hx.textAlign='right';hx.fillText('resistente',HW-2,h-3);
+ const x=Math.min(1,effP)*HW;hx.strokeStyle='#d6402f';hx.lineWidth=2;hx.setLineDash([4,3]);hx.beginPath();hx.moveTo(x,4);hx.lineTo(x,h-16);hx.stroke();hx.setLineDash([]);
+ const m=fish.reduce((s,o)=>s+o.t,0)/(fish.length||1);
+ $('hcap').textContent='Tolerância média: '+Math.round(m*100)+'% (início: '+Math.round(t0*100)+'%). Linha vermelha = poluição efetiva: peixes à esquerda dela tendem a morrer.';
+}
+function say(k,txt){if(frame-(shown[k]===undefined?-1e9:shown[k])<2400)return;shown[k]=frame;logs.unshift(txt);logs=logs.slice(0,3);$('why').innerHTML=logs.map(x=>'<p>'+x+'</p>').join('')}
+function explain(){
+ if(!fish.length){say('ext','☠️ <b>Extinção:</b> quando o ambiente muda rápido demais e não há variação genética suficiente, a população não consegue se adaptar a tempo.');return}
+ const m=fish.reduce((s,o)=>s+o.t,0)/fish.length,bl=clamp(algae.length/(190*level+40)-.55,0,1);
+ if(muts>0)say('mut','✨ <b>Mutação:</b> um filhote nasceu com um gene diferente do pai. Mutações criam variação, a matéria-prima da evolução.');
+ if(bl>.5)say('eu','🟢 <b>Eutrofização:</b> o esgoto trouxe nutrientes, as algas explodiram e cobrem a superfície. Quando morrem, bactérias consomem o oxigênio.');
+ if(O2<3.5)say('hip','⚠️ <b>Hipóxia:</b> pouco oxigênio dissolvido na água. Os peixes começam a morrer por falta de ar.');
+ if(effP>.3&&fish.some(f=>f.t<effP))say('tox','☠️ <b>Seleção natural:</b> peixes com tolerância menor que a poluição morrem. Os resistentes sobrevivem, se reproduzem e passam o gene adiante.');
+ if(level<.4)say('dry','🏜️ <b>Seca:</b> a mesma quantidade de poluente em menos água fica mais concentrada, e as algas altas ficam expostas.');
+ if(temp>=30)say('hot','🌡️ <b>Calor:</b> água quente guarda menos oxigênio dissolvido e acelera o metabolismo dos peixes.');
+ if(m-t0>.15&&effP>.2)say('ad','🧬 <b>Adaptação:</b> a tolerância média da população subiu. Os mutantes resistentes viraram maioria.');
+}
+const EXPS=[
+{n:'1. Poluição',set:{po:10,m:8,l:100,t:24},obj:'Ver a seleção natural agindo quando o ambiente piora.',steps:['Escreva sua hipótese.','Deixe rodar uns 20 s em ⏩ ×3.','Suba a poluição para 50%.','Observe a cor dos peixes e o histograma.','Anote a tolerância média e quanto tempo levou.'],q:'Por que os peixes roxos sobrevivem melhor? O que isso tem a ver com genes?'},
+{n:'2. Sem mutação',set:{po:10,m:0,l:100,t:24},obj:'Entender o papel da variação genética.',steps:['Escreva sua hipótese.','Deixe rodar uns 20 s em ⏩ ×3.','Suba a poluição para 50%.','Compare com o experimento 1.'],q:'O que muda quando não existem mutações? A população consegue se adaptar?'},
+{n:'3. Seca',set:{po:30,m:8,l:100,t:24},obj:'Mostrar como a seca concentra a poluição.',steps:['Anote o oxigênio e o número de peixinhos.','Clique em Seca severa.','Observe as algas e os peixes.','Note que a poluição do controle não mudou, mas a água diminuiu.'],q:'Por que a poluição fica mais perigosa com menos água?'},
+{n:'4. Temperatura',set:{po:10,m:8,l:100,t:24},obj:'Relacionar temperatura e oxigênio dissolvido.',steps:['Anote o oxigênio (O₂).','Suba a temperatura para 33 °C.','Observe o O₂ e a população.'],q:'Por que a água quente tem menos oxigênio? Quem sofre mais, os peixes grandes ou os pequenos?'}];
+let curExp=-1;
+function renderExps(){
+ $('exps').innerHTML=EXPS.map((e,i)=>'<button class="alt'+(i==curExp?' on':'')+'" data-i="'+i+'">'+e.n+'</button>').join('');
+ $('exps').querySelectorAll('button').forEach(b=>b.onclick=()=>startExp(+b.dataset.i));
+ const e=EXPS[curExp];
+ $('expPanel').innerHTML=e?'<h4>Objetivo</h4><div>'+e.obj+'</div><h4>Passos</h4><ol>'+e.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol><h4>Para pensar</h4><div>'+e.q+'</div><h4>Minha hipótese</h4><textarea placeholder="Eu acho que..."></textarea><h4>Minha conclusão</h4><textarea placeholder="Observei que..."></textarea>':'<div class="hc">Escolha um experimento para configurar a lagoa e receber os passos.</div>'}
+function startExp(i){curExp=i;const e=EXPS[i];
+ setS('iPo','vPo',e.set.po,'%');setS('iL','vL',e.set.l,'%');setS('iT','vT',e.set.t,' °C');setS('iM','vM',e.set.m,'%');M=e.set.m/100;reset();renderExps()}
+function loop(){if(!paused)for(let i=0;i<mul;i++)step();draw();requestAnimationFrame(loop)}
+const bind=(id,out,fn,fmt)=>$(id).addEventListener('input',e=>{const v=+e.target.value;$(out).textContent=fmt(v);fn(v)});
+bind('iPo','vPo',v=>poll=v,v=>v+'%');
+bind('iL','vL',v=>tgtL=v/100,v=>v+'%');
+bind('iT','vT',v=>temp=v,v=>v+' °C');
+bind('iM','vM',v=>M=v/100,v=>v+'%');
+const setS=(id,out,v,suf)=>{$(id).value=v;$(out).textContent=v+suf};
+$('bSpill').onclick=()=>{poll=Math.min(100,poll+40);setS('iPo','vPo',poll,'%')};
+$('bDry').onclick=()=>{tgtL=.2;setS('iL','vL',20,'%')};
+$('bRain').onclick=()=>{tgtL=1;setS('iL','vL',100,'%');poll=Math.max(0,poll-25);setS('iPo','vPo',poll,'%')};
+$('bBig').onclick=()=>{const r=rnd();big.push(mk(r.x,r.y,.4,.5,100))};
+$('bFast').onclick=()=>{mul=mul==1?3:mul==3?6:1;$('bFast').textContent='⏩ Velocidade ×'+mul};
+$('bPause').onclick=()=>{paused=!paused;$('bPause').textContent=paused?'▶️ Continuar':'⏸️ Pausar'};
+$('bReset').onclick=reset;
+addEventListener('resize',resize);
+renderExps();resize();reset();loop();
+</script>
+</body>
+</html>
